@@ -71,6 +71,7 @@ export function Explorer() {
   const [result, setResult] = useState<QueryResult | null>(null);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
   const question = useMemo(() => questionFromCypher(cypher), [cypher]);
 
   useEffect(() => {
@@ -105,6 +106,7 @@ export function Explorer() {
         return;
       }
       setResult(body);
+      setPanelOpen(false);
     } catch {
       setResult(null);
       setError("The API is not reachable.");
@@ -118,23 +120,34 @@ export function Explorer() {
     : health?.error || "Checking Neo4j…";
 
   return (
-    <div className="page">
+    <div className={`page${panelOpen ? "" : " panel-collapsed"}`}>
       <header className="topbar">
-        <div>
+        <div className="brand">
           <p className="eyebrow">Neo4j Community</p>
           <h1>Movie graph</h1>
         </div>
-        <p className={health?.ok ? "status ok" : "status"}>{status}</p>
+        <div className="topbar-actions">
+          <p className={health?.ok ? "status ok" : "status"}>{status}</p>
+          <button
+            type="button"
+            className="panel-toggle"
+            aria-expanded={panelOpen}
+            aria-controls="query-panel"
+            onClick={() => setPanelOpen((open) => !open)}
+          >
+            {panelOpen ? "Hide questions" : "Show questions"}
+          </button>
+        </div>
       </header>
 
       <main className="layout">
-        <section className="ask">
+        <aside id="query-panel" className={`ask${panelOpen ? " open" : ""}`} aria-hidden={!panelOpen}>
           <form onSubmit={(event) => void run(event)}>
             <div className="ask-head">
               <h2>{question}</h2>
               <p>
                 The first line is the question. The lines under it are the Cypher sent to the movie
-                database. Edit either one, or pick another question.
+                database.
               </p>
             </div>
             <div className="chips">
@@ -197,14 +210,14 @@ export function Explorer() {
               </table>
             </div>
           ) : null}
-        </section>
+        </aside>
 
         <section className="stage">
           {result ? (
             <GraphView nodes={result.nodes} links={result.links} />
           ) : (
             <div className="graph-frame empty">
-              <p>Run the sample question to draw the cast of The Matrix.</p>
+              <p>Open questions, run the sample, and The Matrix cast appears here.</p>
             </div>
           )}
         </section>

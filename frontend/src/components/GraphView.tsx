@@ -1,7 +1,7 @@
 "use client";
 
 import * as d3 from "d3";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type GraphNode = {
   id: string;
@@ -49,6 +49,29 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
   const hostRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [layoutTick, setLayoutTick] = useState(0);
+
+  const syncFullscreen = useCallback(() => {
+    const active = document.fullscreenElement === hostRef.current;
+    setFullscreen(active);
+    setLayoutTick((value) => value + 1);
+  }, []);
+
+  useEffect(() => {
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, [syncFullscreen]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      setLayoutTick((value) => value + 1);
+    });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -60,7 +83,7 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
 
     setSelected(null);
     const width = Math.max(320, host.clientWidth);
-    const height = Math.max(420, host.clientHeight);
+    const height = Math.max(320, host.clientHeight);
     const svg = d3.select(svgElement);
     svg.selectAll("*").remove();
     svg.attr("viewBox", `0 0 ${width} ${height}`);
@@ -196,11 +219,28 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
     return () => {
       simulation.stop();
     };
-  }, [nodes, links]);
+  }, [nodes, links, layoutTick]);
+
+  async function toggleFullscreen() {
+    const host = hostRef.current;
+    if (!host) return;
+    try {
+      if (document.fullscreenElement === host) {
+        await document.exitFullscreen();
+      } else {
+        await host.requestFullscreen();
+      }
+    } catch {
+      // Fullscreen can be blocked by the browser; the graph stays usable.
+    }
+  }
 
   if (nodes.length === 0) {
     return (
-      <div className="graph-frame empty">
+      <div className="graph-frame empty" ref={hostRef}>
+        <button type="button" className="fullscreen-btn" onClick={() => void toggleFullscreen()}>
+          {fullscreen ? "Exit full screen" : "Full screen"}
+        </button>
         <p>This answer has no nodes or relationships to draw.</p>
         <p>Return a node, relationship, or path to see the graph.</p>
       </div>
@@ -208,7 +248,7 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
   }
 
   return (
-    <div className="graph-frame" ref={hostRef}>
+    <div className={`graph-frame${fullscreen ? " is-fullscreen" : ""}`} ref={hostRef}>
       <svg ref={svgRef} role="img" aria-label="Query result graph" />
       <div className="legend">
         <span>
@@ -218,6 +258,9 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
           <i className="swatch movie" /> Movie
         </span>
       </div>
+      <button type="button" className="fullscreen-btn" onClick={() => void toggleFullscreen()}>
+        {fullscreen ? "Exit full screen" : "Full screen"}
+      </button>
       {selected ? (
         <aside className="inspector">
           <p className="inspector-kicker">{selected.labels.join(" · ") || "Node"}</p>
@@ -232,7 +275,7 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
           </dl>
         </aside>
       ) : (
-        <p className="graph-hint">Drag a node. Scroll to zoom. Click a node for its properties.</p>
+        <p className="graph-hint">Drag a node. Pinch or wheel to zoom. Click a node for its properties.</p>
       )}
     </div>
   );
