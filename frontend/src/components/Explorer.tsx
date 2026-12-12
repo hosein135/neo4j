@@ -48,6 +48,8 @@ type Health = {
   error?: string;
 };
 
+type Theme = "light" | "dark";
+
 function withQuestion(example: Example): string {
   return `// ${example.question}\n${example.cypher}`;
 }
@@ -65,13 +67,24 @@ function formatCell(value: unknown): string {
   return String(value);
 }
 
+function readTheme(): Theme {
+  if (typeof document === "undefined") return "light";
+  const current = document.documentElement.getAttribute("data-theme");
+  return current === "dark" ? "dark" : "light";
+}
+
 export function Explorer() {
   const [cypher, setCypher] = useState(withQuestion(EXAMPLES[0]));
   const [health, setHealth] = useState<Health | null>(null);
   const [result, setResult] = useState<QueryResult | null>(null);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
+  const [theme, setTheme] = useState<Theme>("light");
   const question = useMemo(() => questionFromCypher(cypher), [cypher]);
+
+  useEffect(() => {
+    setTheme(readTheme());
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +100,17 @@ export function Explorer() {
       cancelled = true;
     };
   }, []);
+
+  function toggleTheme() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("neo4j-movies-theme", next);
+    } catch {
+      // Ignore storage failures in private mode.
+    }
+    setTheme(next);
+  }
 
   async function run(event?: FormEvent) {
     event?.preventDefault();
@@ -124,7 +148,12 @@ export function Explorer() {
           <p className="eyebrow">Neo4j Community</p>
           <h1>Movie graph</h1>
         </div>
-        <p className={health?.ok ? "status ok" : "status"}>{status}</p>
+        <div className="topbar-actions">
+          <p className={health?.ok ? "status ok" : "status"}>{status}</p>
+          <button type="button" className="theme-toggle" onClick={toggleTheme}>
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </button>
+        </div>
       </header>
 
       <main className="layout">
@@ -201,7 +230,7 @@ export function Explorer() {
 
         <section className="stage">
           {result ? (
-            <GraphView nodes={result.nodes} links={result.links} />
+            <GraphView nodes={result.nodes} links={result.links} theme={theme} />
           ) : (
             <div className="graph-frame empty">
               <p>Run the sample question to draw the cast of The Matrix.</p>

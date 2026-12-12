@@ -25,10 +25,12 @@ type SimLink = d3.SimulationLinkDatum<SimNode> & {
   properties: Record<string, unknown>;
 };
 
+type Theme = "light" | "dark";
+
 function nodeFill(labels: string[]): string {
-  if (labels.includes("Movie")) return "#1d4e89";
-  if (labels.includes("Person")) return "#b8432f";
-  return "#5c6b73";
+  if (labels.includes("Movie")) return "#3b82f6";
+  if (labels.includes("Person")) return "#e35d48";
+  return "#94a3b8";
 }
 
 function trimCaption(value: string): string {
@@ -45,7 +47,34 @@ function asNode(value: SimLink["source"]): SimNode {
   return value as SimNode;
 }
 
-export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLink[] }) {
+function graphColors(theme: Theme) {
+  if (theme === "dark") {
+    return {
+      link: "#78716c",
+      label: "#a8a29e",
+      labelStroke: "#1c1917",
+      nodeStroke: "#292524",
+      caption: "#e7e5e4",
+    };
+  }
+  return {
+    link: "#a8a29e",
+    label: "#78716c",
+    labelStroke: "#fffdf8",
+    nodeStroke: "#fffdf8",
+    caption: "#292524",
+  };
+}
+
+export function GraphView({
+  nodes,
+  links,
+  theme = "light",
+}: {
+  nodes: GraphNode[];
+  links: GraphLink[];
+  theme?: Theme;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
@@ -82,6 +111,7 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
     }
 
     setSelected(null);
+    const palette = graphColors(theme);
     const width = Math.max(320, host.clientWidth);
     const height = Math.max(320, host.clientHeight);
     const svg = d3.select(svgElement);
@@ -120,14 +150,14 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
       .attr("orient", "auto")
       .append("path")
       .attr("d", "M0,-5L10,0L0,5")
-      .attr("fill", "#a8a29e");
+      .attr("fill", palette.link);
 
     const link = root
       .append("g")
       .selectAll("line")
       .data(simLinks)
       .join("line")
-      .attr("stroke", "#a8a29e")
+      .attr("stroke", palette.link)
       .attr("stroke-width", 1.4)
       .attr("marker-end", "url(#arrow)");
 
@@ -137,10 +167,10 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
       .data(simLinks)
       .join("text")
       .text((item) => item.type.replaceAll("_", " "))
-      .attr("fill", "#78716c")
+      .attr("fill", palette.label)
       .attr("font-size", 10)
       .attr("text-anchor", "middle")
-      .attr("stroke", "#fffdf8")
+      .attr("stroke", palette.labelStroke)
       .attr("stroke-width", 3)
       .attr("paint-order", "stroke");
 
@@ -191,7 +221,7 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
       .append("circle")
       .attr("r", 18)
       .attr("fill", (datum) => nodeFill(datum.labels))
-      .attr("stroke", "#fffdf8")
+      .attr("stroke", palette.nodeStroke)
       .attr("stroke-width", 2);
 
     node
@@ -199,7 +229,7 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
       .text((datum) => trimCaption(datum.caption))
       .attr("dy", 34)
       .attr("text-anchor", "middle")
-      .attr("fill", "#292524")
+      .attr("fill", palette.caption)
       .attr("font-size", 12);
 
     simulation.on("tick", () => {
@@ -219,7 +249,7 @@ export function GraphView({ nodes, links }: { nodes: GraphNode[]; links: GraphLi
     return () => {
       simulation.stop();
     };
-  }, [nodes, links, layoutTick]);
+  }, [nodes, links, layoutTick, theme]);
 
   async function toggleFullscreen() {
     const host = hostRef.current;
