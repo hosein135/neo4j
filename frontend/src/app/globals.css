@@ -192,7 +192,7 @@ textarea {
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .ask form {
@@ -323,6 +323,10 @@ th {
   top: 0;
   background: var(--table-head);
   z-index: 1;
+}
+
+.table-empty {
+  color: var(--muted);
 }
 
 .stage {
@@ -483,7 +487,7 @@ th {
   }
 
   .ask {
-    overflow: hidden;
+    overflow: auto;
   }
 
   .table-wrap {

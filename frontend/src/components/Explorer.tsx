@@ -73,7 +73,7 @@ function readTheme(): Theme {
   return current === "dark" ? "dark" : "light";
 }
 
-export function Explorer() {
+export default function Explorer() {
   const [cypher, setCypher] = useState(withQuestion(EXAMPLES[0]));
   const [health, setHealth] = useState<Health | null>(null);
   const [result, setResult] = useState<QueryResult | null>(null);
@@ -204,28 +204,34 @@ export function Explorer() {
           {error ? <p className="error">{error}</p> : null}
           {result ? <p className="summary">{result.summary}</p> : null}
 
-          {result && result.rows.length > 0 ? (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    {result.columns.map((column) => (
-                      <th key={column}>{column}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.rows.map((row, index) => (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {(result?.columns.length ? result.columns : ["result"]).map((column) => (
+                    <th key={column}>{column}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {result && result.rows.length > 0 ? (
+                  result.rows.map((row, index) => (
                     <tr key={index}>
                       {result.columns.map((column) => (
                         <td key={column}>{formatCell(row[column])}</td>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
+                  ))
+                ) : (
+                  <tr>
+                    <td className="table-empty">
+                      {result ? "This question returned no rows." : "Run a question to fill this table."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="stage">

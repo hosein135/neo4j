@@ -189,7 +189,7 @@ export function GraphView({
 
     const node = root
       .append("g")
-      .selectAll("g")
+      .selectAll<SVGGElement, SimNode>("g")
       .data(simNodes)
       .join("g")
       .attr("class", "node")
@@ -214,9 +214,7 @@ export function GraphView({
             if (!event.active) simulation.alphaTarget(0);
             datum.fx = null;
             datum.fy = null;
-          }) as unknown as (
-          selection: d3.Selection<SVGGElement | d3.BaseType, SimNode, SVGGElement, unknown>,
-        ) => void,
+          }),
       );
 
     node
