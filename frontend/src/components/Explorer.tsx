@@ -71,7 +71,6 @@ export function Explorer() {
   const [result, setResult] = useState<QueryResult | null>(null);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(true);
   const question = useMemo(() => questionFromCypher(cypher), [cypher]);
 
   useEffect(() => {
@@ -106,7 +105,6 @@ export function Explorer() {
         return;
       }
       setResult(body);
-      setPanelOpen(false);
     } catch {
       setResult(null);
       setError("The API is not reachable.");
@@ -120,28 +118,17 @@ export function Explorer() {
     : health?.error || "Checking Neo4j…";
 
   return (
-    <div className={`page${panelOpen ? "" : " panel-collapsed"}`}>
+    <div className="page">
       <header className="topbar">
         <div className="brand">
           <p className="eyebrow">Neo4j Community</p>
           <h1>Movie graph</h1>
         </div>
-        <div className="topbar-actions">
-          <p className={health?.ok ? "status ok" : "status"}>{status}</p>
-          <button
-            type="button"
-            className="panel-toggle"
-            aria-expanded={panelOpen}
-            aria-controls="query-panel"
-            onClick={() => setPanelOpen((open) => !open)}
-          >
-            {panelOpen ? "Hide questions" : "Show questions"}
-          </button>
-        </div>
+        <p className={health?.ok ? "status ok" : "status"}>{status}</p>
       </header>
 
       <main className="layout">
-        <aside id="query-panel" className={`ask${panelOpen ? " open" : ""}`} aria-hidden={!panelOpen}>
+        <section className="ask">
           <form onSubmit={(event) => void run(event)}>
             <div className="ask-head">
               <h2>{question}</h2>
@@ -210,14 +197,14 @@ export function Explorer() {
               </table>
             </div>
           ) : null}
-        </aside>
+        </section>
 
         <section className="stage">
           {result ? (
             <GraphView nodes={result.nodes} links={result.links} />
           ) : (
             <div className="graph-frame empty">
-              <p>Open questions, run the sample, and The Matrix cast appears here.</p>
+              <p>Run the sample question to draw the cast of The Matrix.</p>
             </div>
           )}
         </section>
